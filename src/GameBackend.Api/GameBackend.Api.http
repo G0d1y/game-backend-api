@@ -1,3 +1,20 @@
 @host = http://localhost:5031
+@token = paste-accessToken-here
 
 POST {{host}}/api/dice/roll
+
+###
+POST {{host}}/api/auth/register
+Content-Type: application/json
+
+{ "username": "ali", "password": "mench1234" }
+
+###
+POST {{host}}/api/auth/login
+Content-Type: application/json
+
+{ "username": "ali", "password": "mench1234" }
+
+###
+GET {{host}}/api/me
+Authorization: Bearer {{token}}

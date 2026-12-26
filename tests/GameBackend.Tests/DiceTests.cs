@@ -1,10 +1,9 @@
 using System.Net.Http.Json;
 using GameBackend.Api.Controllers;
-using Microsoft.AspNetCore.Mvc.Testing;
 
 namespace GameBackend.Tests;
 
-public class DiceTests(WebApplicationFactory<Program> factory) : IClassFixture<WebApplicationFactory<Program>>
+public class DiceTests(ApiFactory factory) : IClassFixture<ApiFactory>
 {
     [Fact]
     public async Task Roll_returns_only_1_to_6()

@@ -1,0 +1,31 @@
+services:
+  db:
+    image: mcr.microsoft.com/mssql/server:2022-latest
+    environment:
+      ACCEPT_EULA: ${ACCEPT_EULA:?Read the SQL Server license, then set ACCEPT_EULA=Y in .env}
+      MSSQL_SA_PASSWORD: ${DB_PASSWORD:?Set DB_PASSWORD in .env}
+      MSSQL_PID: Express
+    volumes:
+      - db-data:/var/opt/mssql
+    healthcheck:
+      test: ["CMD-SHELL", "/opt/mssql-tools18/bin/sqlcmd -C -S localhost -U sa -P \"$$MSSQL_SA_PASSWORD\" -Q 'SELECT 1'"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+
+  api:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "127.0.0.1:5031:8080" # this computer only
+    environment:
+      ConnectionStrings__GameDb: Server=db;Database=GameBackend;User Id=sa;Password=${DB_PASSWORD};TrustServerCertificate=true
+      Database__MigrateOnStart: "true"
+      DemoPage: "true" # remove this on a real server
+      Jwt__Key: ${JWT_KEY:?Set JWT_KEY in .env}
+      Server__Key: ${SERVER_KEY:?Set SERVER_KEY in .env}
+
+volumes:
+  db-data:

@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="fa" dir="rtl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Open Game Backend</title>
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><circle cx='16' cy='16' r='14' fill='%23f0b429'/><circle cx='16' cy='16' r='9' fill='none' stroke='%23855a00' stroke-width='2'/></svg>">
+<style>
+  @font-face { font-family: Vazirmatn; src: url(vazirmatn.woff2); font-weight: 100 900; }
+  :root { --page: #191a1d; --card: #222326; --raised: #2d2f33; --ink: #f1efea; --soft: #a9a8a4; --line: #f1efea17; --edge: #74757a; --coin: #f0b429; --good: #79cf9b; --bad: #ff9c8f; }
+  * { box-sizing: border-box; } [hidden] { display: none !important; }
+  body { margin: 0; background: var(--page); color: var(--ink); font: 15px/1.7 Vazirmatn, Tahoma, sans-serif; }
+  main { max-width: 1080px; margin: auto; padding: 32px 16px 64px; display: grid; gap: 20px; }
+  h1, h2, p, ul, ol { margin: 0; padding: 0; list-style: none; } h1 { font-size: 26px; font-weight: 600; } h2 { font-size: 17px; font-weight: 600; }
+  header, .row { display: flex; align-items: center; gap: 12px; } header > :first-child, .row > :first-child { margin-inline-end: auto; }
+  section { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 20px; display: grid; gap: 16px; align-content: start; min-width: 0; }
+  .two { display: grid; gap: 20px; } @media (min-width: 820px) { .two { grid-template-columns: 1fr 1fr; } }
+  .soft { color: var(--soft); } #enter { max-width: 380px; width: 100%; margin: 12vh auto 0; } form, label { display: grid; gap: 12px; } label { gap: 4px; }
+  input { min-height: 44px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 9px; background: var(--page); color: inherit; font: inherit; direction: ltr; }
+  button { min-height: 40px; padding: 4px 16px; border: 0; border-radius: 9px; background: var(--raised); color: inherit; font: inherit; cursor: pointer; transition: background-color .15s, transform .15s; }
+  button:hover { background: #3a3c41; } button:active { transform: scale(.98); } button:disabled { opacity: .45; cursor: default; }
+  .main { background: var(--coin); color: #241a00; font-weight: 600; } .main:hover { background: #ffc849; } :focus-visible { outline: 3px solid var(--coin); outline-offset: 2px; }
+  #coins { font-size: 44px; line-height: 1.3; font-weight: 600; color: var(--coin); }
+  li { display: flex; align-items: center; gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); } li:first-child { border-top: 0; } li > :first-child { flex: 1; min-width: 0; overflow-wrap: anywhere; }
+  .plus { color: var(--good); } .minus { color: var(--bad); } [role=alert] { color: var(--bad); } [role=alert]:empty { display: none; }
+  #phones { display: grid; grid-template-columns: repeat(10, 1fr); gap: 8px; } @media (max-width: 560px) { #phones { grid-template-columns: repeat(5, 1fr); } }
+  #phones li { display: grid; place-items: center; height: 72px; padding: 0; border: 2px solid var(--raised); border-radius: 10px; color: var(--soft); } #phones li > span { flex: none; }
+  #phones .paid { background: var(--coin); border-color: var(--coin); color: #241a00; font-weight: 600; } #phones .refused { border-style: dashed; border-color: var(--edge); }
+</style>
+</head>
+<body>
+<main>
+  <section id="enter">
+    <h1>یک بازیکن بساز</h1>
+    <p class="soft">این صفحه با همان API کار می‌کند که بازی صدا می‌زند.</p>
+    <form>
+      <label><span class="soft">نام کاربری، ۳ تا ۲۰ حرف</span><input name="username" minlength="3" maxlength="20" autocomplete="username" required></label>
+      <label><span class="soft">رمز، دست‌کم ۸ حرف</span><input name="password" type="password" minlength="8" maxlength="100" autocomplete="current-password" required></label>
+      <button class="main" value="register">ساختن بازیکن</button>
+      <button value="login">قبلاً ساخته‌ام</button>
+    </form>
+    <p role="alert"></p>
+  </section>
+
+  <template id="game">
+    <header><h1 id="name"></h1><button id="out">خروج</button></header>
+    <p role="alert"></p>
+    <section>
+      <h2>یک خرید، ده گوشی</h2>
+      <p class="soft">ده گوشی در یک لحظه «تاس طلایی» را می‌خرند. پول فقط برای یکی هست. سرور باید دقیقاً یکی را قبول کند.</p>
+      <ol id="phones"></ol>
+      <div class="row"><p id="race" role="status">هنوز امتحان نشده</p><button id="ten" class="main">هر ده تا با هم بخرند</button></div>
+    </section>
+    <div class="two">
+      <section><h2>موجودی</h2><p id="coins"></p><h2>دفتر سکه</h2><ul id="ledger"></ul></section>
+      <div style="display:grid;gap:20px;align-content:start">
+        <section><h2>فروشگاه</h2><ul id="shop"></ul></section>
+        <section><h2>جدول امتیازات</h2><ol id="top"></ol></section>
+      </div>
+    </div>
+  </template>
+</main>
+<script>
+const $ = (selector, root = document) => root.querySelector(selector)
+const fa = n => Number(n).toLocaleString('fa-IR')
+const names = { 'red-pawn': 'مهره‌ی قرمز', 'golden-dice': 'تاس طلایی', 'dragon-avatar': 'آواتار اژدها' }
+const reasons = { gift: 'هدیه‌ی ورود', 'signup-gift': 'هدیه‌ی ورود', signup: 'هدیه‌ی ورود', match: 'جایزه‌ی بازی' }
+const problems = { 400: 'نام یا رمز شرایط را ندارد', 401: 'نام یا رمز درست نیست', 409: 'این نام را کسی دیگر دارد', 429: 'تلاش زیاد بود. یک دقیقه صبر کن' }
+const say = text => { $('[role=alert]').textContent = text }
+let token = '' // only in memory: closing the page logs out
+
+const call = (path, body) => fetch('/api' + path, {
+  method: body ? 'POST' : 'GET',
+  headers: { 'content-type': 'application/json', ...(token && { authorization: `Bearer ${token}` }) },
+  body: body && JSON.stringify(body),
+})
+const read = async path => { const r = await call(path); if (r.status === 401) location.reload(); if (!r.ok) throw new Error(r.status); return r.json() }
+const buy = id => call(`/shop/${encodeURIComponent(id)}/buy`, { requestId: crypto.randomUUID() })
+const line = (...parts) => { const li = document.createElement('li'); li.append(...parts.map(([text, look = '']) => { const s = document.createElement('span'); s.textContent = text; s.className = look; return s })); return li }
+
+$('form').onsubmit = async event => {
+  event.preventDefault()
+  const player = Object.fromEntries(new FormData(event.target)), isNew = event.submitter?.value !== 'login'
+  say('')
+  try {
+    if (isNew) { const made = await call('/auth/register', player); if (!made.ok) return say(problems[made.status] ?? 'سرور جواب نداد') }
+    const login = await call('/auth/login', player)
+    if (!login.ok) return say(problems[login.status] ?? 'سرور جواب نداد')
+    token = (await login.json()).accessToken
+    $('#enter').replaceWith($('#game').content)
+    $('#out').onclick = () => location.reload()
+    $('#ten').onclick = race
+    drawPhones([])
+    await show()
+  } catch { say('ارتباط با سرور برقرار نشد') }
+}
+
+async function show() {
+  const [me, coins, owned, shop, top] = await Promise.all(['/me', '/me/coins', '/me/items', '/shop', '/leaderboard'].map(read))
+  $('#name').textContent = me.username
+  $('#coins').textContent = `${fa(me.coins)} سکه`
+  $('#ledger').replaceChildren(...coins.map(c => line([c.reason.startsWith('buy:') ? `خرید ${names[c.reason.slice(4)] ?? c.reason.slice(4)}` : reasons[c.reason] ?? c.reason], [(c.amount > 0 ? '+' : '−') + fa(Math.abs(c.amount)), c.amount > 0 ? 'plus' : 'minus'])))
+  $('#shop').replaceChildren(...shop.map(item => {
+    const li = line([names[item.id] ?? item.name], [`${fa(item.price)} سکه`, 'soft']), b = document.createElement('button')
+    b.textContent = owned.includes(item.id) ? 'داری' : 'خرید'
+    b.disabled = owned.includes(item.id) || me.coins < item.price
+    b.onclick = async () => { b.disabled = true; await buy(item.id); await show() }
+    li.append(b); return li
+  }))
+  $('#top').replaceChildren(...top.slice(0, 5).map(p => line([`${fa(p.rank)}. ${p.username}`], [fa(p.score), 'soft'])))
+  const ready = !owned.includes('golden-dice') && me.coins >= 100
+  $('#ten').disabled = !ready
+  if (!ready && !$('#phones [class]')) $('#race').textContent = 'برای این امتحان، یک بازیکن تازه با ۱۰۰ سکه بساز'
+}
+
+const drawPhones = results => $('#phones').replaceChildren(...Array.from({ length: 10 }, (_, i) => {
+  const li = line([results[i] === undefined ? fa(i + 1) : results[i] ? 'خرید' : 'رد شد']); if (results[i] !== undefined) li.className = results[i] ? 'paid' : 'refused'; return li
+}))
+
+async function race() {
+  $('#ten').disabled = true
+  try {
+    const results = await Promise.all(Array.from({ length: 10 }, () => buy('golden-dice').then(r => r.ok)))
+    drawPhones(results)
+    const paid = results.filter(Boolean).length
+    $('#race').textContent = `${fa(paid)} خرید قبول شد و ${fa(10 - paid)} خرید رد شد`
+    await show()
+  } catch { say('ارتباط با سرور برقرار نشد') }
+}
+</script>
+</body>
+</html>
